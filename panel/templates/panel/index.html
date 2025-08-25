@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lotus VTYS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #6c5ce7;
+      --secondary: #00a8ff;
+      --bg: #14171a;
+      --panel: #1a1d21;
+      --panel2: #22262b;
+      --text: #dcdde1;
+      --muted: #7f8fa6;
+      --input-bg: #2c3138;
+      --input-border: #3d434b;
+      --success: #00b894;
+      --error: #e17055;
+      --warning: #fdcb6e;
+      --purple: #a29bfe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #header {
+      background: linear-gradient(to right, var(--primary), var(--secondary));
+      padding: 15px 25px;
+      font-size: 20px;
+      font-weight: bold;
+      color: white;
+    }
+    #layout { flex: 1; display: flex; overflow: hidden; }
+    #sidebar {
+      width: 320px;
+      background-color: var(--panel);
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #sidebar h2 {
+      font-size: 16px;
+      color: var(--secondary);
+      margin-bottom: 15px;
+      border-bottom: 1px solid var(--input-border);
+      padding-bottom: 5px;
+    }
+    #active-db {
+      font-size: 14px;
+      color: var(--secondary);
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .db-item {
+      margin-bottom: 10px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .db-header {
+      background-color: var(--panel2);
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.3s;
+    }
+    .db-header:hover {
+      background-color: var(--primary);
+    }
+    .db-header.active {
+      background-color: var(--primary);
+    }
+    .db-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .db-activate-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      margin-left: 8px;
+    }
+    .db-activate-btn:hover {
+      background-color: var(--primary);
+      color: white;
+    }
+    .db-activate-btn.active {
+      background-color: var(--success);
+      color: white;
+    }
+    .db-delete-btn {
+      background: none;
+      border: none;
+      color: var(--error);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      margin-left: 4px;
+    }
+    .db-delete-btn:hover {
+      background-color: var(--error);
+      color: white;
+    }
+    .db-tables {
+      background-color: var(--input-bg);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    .db-tables.expanded {
+      max-height: 500px;
+    }
+    .table-item {
+      padding: 8px 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--input-border);
+      position: relative;
+    }
+    .table-item:hover {
+      background-color: var(--panel2);
+    }
+    .table-item:last-child {
+      border-bottom: none;
+    }
+    .table-columns {
+      background-color: var(--bg);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    .table-columns.expanded {
+      max-height: 300px;
+    }
+    .column-item {
+      padding: 5px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--input-border);
+    }
+    .column-item:last-child {
+      border-bottom: none;
+    }
+    .create-db-btn,
+    .open-table-btn {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 4px;
+      background-color: var(--panel2);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .create-db-btn:hover,
+    .open-table-btn:hover {
+      background-color: var(--primary);
+    }
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      overflow-y: auto;
+      background-color: var(--panel2);
+    }
+    #editor-panel,
+    #tables-panel,
+    #results-panel {
+      background-color: var(--panel);
+      padding: 20px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    h2 { color: var(--secondary); margin-bottom: 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    #sql-query {
+      width: 100%;
+      height: 200px;
+      background-color: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      padding: 10px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14px;
+      line-height: 1.4;
+      resize: vertical;
+    }
+    #run-btn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      background-color: var(--secondary);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    #run-btn:hover { background-color: #0097e6; }
+    .placeholder { color: var(--muted); font-style: italic; font-size: 14px; }
+    
+         .modal {
+       display: none;
+       position: fixed;
+       z-index: 1000;
+       left: 0;
+       top: 0;
+       width: 100%;
+       height: 100%;
+       background-color: rgba(0, 0, 0, 0.7);
+     }
+    .modal-content {
+      background-color: var(--panel);
+      margin: 5% auto;
+      padding: 30px;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 600px;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--input-border);
+    }
+    .modal-title {
+      font-size: 18px;
+      color: var(--secondary);
+      font-weight: bold;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 24px;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn:hover {
+      color: var(--text);
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .form-input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      background-color: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--secondary);
+    }
+    .form-select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      background-color: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.3s;
+      margin-right: 10px;
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: white;
+    }
+    .btn-primary:hover {
+      background-color: #5a4fcf;
+    }
+    .btn-secondary {
+      background-color: var(--secondary);
+      color: white;
+    }
+    .btn-secondary:hover {
+      background-color: #0097e6;
+    }
+    .btn-danger {
+      background-color: var(--error);
+      color: white;
+    }
+    .btn-danger:hover {
+      background-color: #d63031;
+    }
+    .columns-container {
+      margin: 15px 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .column-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .column-row input {
+      flex: 2;
+    }
+    .column-row select {
+      flex: 1;
+    }
+    .remove-column-btn {
+      background-color: var(--error);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .remove-column-btn:hover {
+      background-color: #d63031;
+    }
+    
+         .context-menu {
+       position: fixed;
+       background-color: var(--panel);
+       border: 1px solid var(--input-border);
+       border-radius: 4px;
+       padding: 5px 0;
+       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+       z-index: 1001;
+       display: none;
+     }
+    .context-menu-item {
+      padding: 8px 15px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    .context-menu-item:hover {
+      background-color: var(--panel2);
+    }
+    
+         .sql-keyword {
+       color: var(--purple);
+       font-weight: bold;
+     }
+     .sql-string {
+       color: var(--success);
+     }
+     .sql-number {
+       color: var(--warning);
+     }
+     .sql-comment {
+       color: var(--muted);
+       font-style: italic;
+     }
+    
+         table { 
+       width: 100%; 
+       border-collapse: collapse; 
+       margin-top: 10px; 
+       background-color: var(--input-bg);
+     }
+    th, td { 
+      border: 1px solid var(--input-border); 
+      padding: 8px; 
+      text-align: left; 
+    }
+    th { 
+      background-color: var(--panel2);
+      color: var(--secondary);
+      font-weight: bold;
+    }
+    tr:hover {
+      background-color: var(--panel2);
+    }
+    
+         .loading {
+       display: inline-block;
+       width: 20px;
+       height: 20px;
+       border: 3px solid var(--muted);
+       border-radius: 50%;
+       border-top-color: var(--secondary);
+       animation: spin 1s ease-in-out infinite;
+     }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+         .message {
+       padding: 10px;
+       border-radius: 4px;
+       margin: 10px 0;
+     }
+    .message.success {
+      background-color: rgba(0, 184, 148, 0.2);
+      border: 1px solid var(--success);
+      color: var(--success);
+    }
+    .message.error {
+      background-color: rgba(225, 112, 85, 0.2);
+      border: 1px solid var(--error);
+      color: var(--error);
+    }
+  </style>
+</head>
+<body>
+  <div id="header">Lotus VTYS</div>
+  <div id="layout">
+    <div id="sidebar">
+      <h2><i class="fas fa-database"></i> Veritabanları</h2>
+      <div id="active-db"><i class="fas fa-toggle-on"></i> Aktif DB: <span id="active-db-name">lotusdb</span></div>
+      <div id="databases-container"></div>
+      <button class="create-db-btn" onclick="openDbModal()"><i class="fas fa-plus-circle"></i> Yeni Veritabanı Oluştur</button>
+      <button class="open-table-btn" onclick="openTableModal()" style="margin-top: 10px;"><i class="fas fa-plus-circle"></i> Yeni Tablo Oluştur</button>
+    </div>
+    <div id="main">
+      <div id="editor-panel">
+        <h2><i class="fas fa-terminal"></i> SQL Editörü</h2>
+                 <textarea id="sql-query" placeholder="SQL sorgularınızı buraya yazın"></textarea>
+        <button id="run-btn"><i class="fas fa-play"></i> Çalıştır</button>
+      </div>
+      <div id="results-panel">
+        <h2><i class="fas fa-table"></i> Sorgu Sonuçları</h2>
+        <div class="placeholder" id="results-content">Henüz sorgu çalıştırılmadı.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Database Creation Modal -->
+  <div id="db-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-database"></i> Yeni Veritabanı Oluştur</div>
+        <button class="close-btn" onclick="closeDbModal()">×</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Veritabanı Adı</label>
+        <input type="text" id="db-name-input" class="form-input" placeholder="Veritabanı adını girin">
+      </div>
+      <div id="db-message"></div>
+      <div style="text-align: right;">
+        <button class="btn btn-secondary" onclick="closeDbModal()">İptal</button>
+        <button class="btn btn-primary" onclick="createDatabase()">Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Creation Modal -->
+  <div id="table-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-table"></i> Yeni Tablo Oluştur</div>
+        <button class="close-btn" onclick="closeTableModal()">×</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tablo Adı</label>
+        <input type="text" id="table-name-input" class="form-input" placeholder="Tablo adını girin">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sütunlar</label>
+        <div class="columns-container" id="columns-container">
+          <div class="column-row">
+            <input type="text" class="form-input" placeholder="Sütun adı" data-column-name>
+            <select class="form-select" data-column-type>
+              <option value="INTEGER">INTEGER</option>
+              <option value="DOUBLE">DOUBLE</option>
+              <option value="FLOAT">FLOAT</option>
+              <option value="CHAR(255)">CHAR</option>
+              <option value="BOOLEAN">BOOLEAN</option>
+              <option value="TEXT">TEXT</option>
+              <option value="VARCHAR(255)">VARCHAR</option>
+              <option value="DATE">DATE</option>
+              <option value="TIMESTAMP">TIMESTAMP</option>
+            </select>
+            <button class="remove-column-btn" onclick="removeColumn(this)">Sil</button>
+          </div>
+        </div>
+        <button class="btn btn-secondary" onclick="addColumn()">Sütun Ekle</button>
+      </div>
+      <div id="table-message"></div>
+      <div style="text-align: right;">
+        <button class="btn btn-secondary" onclick="closeTableModal()">İptal</button>
+        <button class="btn btn-primary" onclick="createTable()">Tablo Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Column Modal -->
+  <div id="column-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-columns"></i> Sütun Ekle</div>
+        <button class="close-btn" onclick="closeColumnModal()">×</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tablo</label>
+        <input type="text" id="column-table-name" class="form-input" readonly>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sütun Adı</label>
+        <input type="text" id="column-name-input" class="form-input" placeholder="Sütun adını girin">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Veri Tipi</label>
+        <select id="column-type-input" class="form-select">
+          <option value="INTEGER">INTEGER</option>
+          <option value="DOUBLE">DOUBLE</option>
+          <option value="FLOAT">FLOAT</option>
+          <option value="CHAR(255)">CHAR</option>
+          <option value="BOOLEAN">BOOLEAN</option>
+          <option value="TEXT">TEXT</option>
+          <option value="VARCHAR(255)">VARCHAR</option>
+          <option value="DATE">DATE</option>
+          <option value="TIMESTAMP">TIMESTAMP</option>
+        </select>
+      </div>
+      <div id="column-message"></div>
+      <div style="text-align: right;">
+        <button class="btn btn-secondary" onclick="closeColumnModal()">İptal</button>
+        <button class="btn btn-primary" onclick="addColumnToTable()">Ekle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div id="context-menu" class="context-menu">
+    <div class="context-menu-item" onclick="addColumnToTableFromContext()">
+      <i class="fas fa-plus"></i> Sütun Ekle
+    </div>
+    <div class="context-menu-item" onclick="showTableData()">
+      <i class="fas fa-eye"></i> Verileri Görüntüle
+    </div>
+    <div class="context-menu-item" onclick="dropTable()">
+      <i class="fas fa-trash"></i> Tabloyu Sil
+    </div>
+  </div>
+
+  <script>
+    let activeDb = 'lotusdb';
+    let currentContextTable = '';
+    let currentContextDatabase = '';
+    
+         function openDbModal() {
+      document.getElementById('db-modal').style.display = 'block';
+      document.getElementById('db-name-input').focus();
+    }
+    
+    function closeDbModal() {
+      document.getElementById('db-modal').style.display = 'none';
+      document.getElementById('db-name-input').value = '';
+      document.getElementById('db-message').innerHTML = '';
+    }
+    
+    function openTableModal() {
+      document.getElementById('table-modal').style.display = 'block';
+      document.getElementById('table-name-input').focus();
+    }
+    
+    function closeTableModal() {
+      document.getElementById('table-modal').style.display = 'none';
+      document.getElementById('table-name-input').value = '';
+      document.getElementById('columns-container').innerHTML = `
+        <div class="column-row">
+          <input type="text" class="form-input" placeholder="Sütun adı" data-column-name>
+          <select class="form-select" data-column-type>
+            <option value="INTEGER">INTEGER</option>
+            <option value="DOUBLE">DOUBLE</option>
+            <option value="FLOAT">FLOAT</option>
+            <option value="CHAR(255)">CHAR</option>
+            <option value="BOOLEAN">BOOLEAN</option>
+            <option value="TEXT">TEXT</option>
+            <option value="VARCHAR(255)">VARCHAR</option>
+            <option value="DATE">DATE</option>
+            <option value="TIMESTAMP">TIMESTAMP</option>
+          </select>
+          <button class="remove-column-btn" onclick="removeColumn(this)">Sil</button>
+        </div>
+      `;
+      document.getElementById('table-message').innerHTML = '';
+    }
+    
+    function openColumnModal(tableName) {
+      currentContextTable = tableName;
+      document.getElementById('column-modal').style.display = 'block';
+      document.getElementById('column-table-name').value = tableName;
+      document.getElementById('column-name-input').focus();
+    }
+    
+    function closeColumnModal() {
+      document.getElementById('column-modal').style.display = 'none';
+      document.getElementById('column-name-input').value = '';
+      document.getElementById('column-message').innerHTML = '';
+    }
+    
+         function addColumn() {
+      const container = document.getElementById('columns-container');
+      const newRow = document.createElement('div');
+      newRow.className = 'column-row';
+      newRow.innerHTML = `
+        <input type="text" class="form-input" placeholder="Sütun adı" data-column-name>
+        <select class="form-select" data-column-type>
+          <option value="INTEGER">INTEGER</option>
+          <option value="DOUBLE">DOUBLE</option>
+          <option value="FLOAT">FLOAT</option>
+          <option value="CHAR(255)">CHAR</option>
+          <option value="BOOLEAN">BOOLEAN</option>
+          <option value="TEXT">TEXT</option>
+          <option value="VARCHAR(255)">VARCHAR</option>
+          <option value="DATE">DATE</option>
+          <option value="TIMESTAMP">TIMESTAMP</option>
+        </select>
+        <button class="remove-column-btn" onclick="removeColumn(this)">Sil</button>
+      `;
+      container.appendChild(newRow);
+    }
+    
+    function removeColumn(button) {
+      const rows = document.querySelectorAll('.column-row');
+      if (rows.length > 1) {
+        button.parentElement.remove();
+      }
+    }
+    
+         function createDatabase() {
+      const dbName = document.getElementById('db-name-input').value.trim();
+      if (!dbName) {
+        showMessage('db-message', 'Veritabanı adı gerekli.', 'error');
+        return;
+      }
+      
+      fetch('/create-db/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ db_name: dbName })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'success') {
+          showMessage('db-message', data.message, 'success');
+          setTimeout(() => {
+            closeDbModal();
+            loadDatabases();
+          }, 1500);
+        } else {
+          showMessage('db-message', data.message, 'error');
+        }
+      })
+      .catch(error => {
+        console.error('Error creating database:', error);
+        showMessage('db-message', 'Veritabanı oluşturulurken hata oluştu: ' + error, 'error');
+      });
+    }
+    
+    function activateDatabase(dbName, button) {
+      fetch('/set-active-db/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ db_name: dbName })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'ok') {
+          activeDb = dbName;
+          document.getElementById('active-db-name').textContent = dbName;
+          
+          // Update active state in UI
+          document.querySelectorAll('.db-header').forEach(header => {
+            header.classList.remove('active');
+          });
+          document.querySelectorAll('.db-activate-btn').forEach(btn => {
+            btn.classList.remove('active');
+          });
+          
+          button.closest('.db-header').classList.add('active');
+          button.classList.add('active');
+          
+          loadTables();
+        } else {
+          console.error('Error activating database:', data.message);
+          alert('Veritabanı aktif edilemedi: ' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error switching database:', error);
+        alert('Veritabanı değiştirilirken hata oluştu: ' + error);
+      });
+    }
+    
+    function switchDatabase(dbName) {
+      fetch('/set-active-db/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ db_name: dbName })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'ok') {
+          activeDb = dbName;
+          document.getElementById('active-db-name').textContent = dbName;
+          
+          // Update active state in UI
+          document.querySelectorAll('.db-header').forEach(header => {
+            header.classList.remove('active');
+          });
+          document.querySelectorAll('.db-activate-btn').forEach(btn => {
+            btn.classList.remove('active');
+          });
+          
+          event.target.closest('.db-header').classList.add('active');
+          event.target.closest('.db-header').querySelector('.db-activate-btn').classList.add('active');
+          
+          loadTables();
+        } else {
+          console.error('Error switching database:', data.message);
+          alert('Veritabanı değiştirilemedi: ' + data.message);
+        }
+      })
+      .catch(error => {
+        console.error('Error switching database:', error);
+        alert('Veritabanı değiştirilirken hata oluştu: ' + error);
+      });
+    }
+    
+         function createTable() {
+      const tableName = document.getElementById('table-name-input').value.trim();
+      const columnRows = document.querySelectorAll('.column-row');
+      const columns = [];
+      
+      columnRows.forEach(row => {
+        const name = row.querySelector('[data-column-name]').value.trim();
+        const type = row.querySelector('[data-column-type]').value;
+        if (name) {
+          columns.push({ name, type });
+        }
+      });
+      
+      if (!tableName) {
+        showMessage('table-message', 'Tablo adı gerekli.', 'error');
+        return;
+      }
+      
+      if (columns.length === 0) {
+        showMessage('table-message', 'En az bir sütun gerekli.', 'error');
+        return;
+      }
+      
+      fetch('/create-table/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          table_name: tableName, 
+          columns: columns 
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'success') {
+          showMessage('table-message', data.message, 'success');
+          setTimeout(() => {
+            closeTableModal();
+            loadTables();
+          }, 1500);
+        } else {
+          showMessage('table-message', data.message, 'error');
+        }
+      })
+      .catch(error => {
+        showMessage('table-message', 'Bir hata oluştu: ' + error, 'error');
+      });
+    }
+    
+    function addColumnToTable() {
+      const columnName = document.getElementById('column-name-input').value.trim();
+      const columnType = document.getElementById('column-type-input').value;
+      
+      if (!columnName) {
+        showMessage('column-message', 'Sütun adı gerekli.', 'error');
+        return;
+      }
+      
+      // Use the context database if available, otherwise use active database
+      const targetDatabase = currentContextDatabase || activeDb;
+      
+      // Set the correct database before adding the column
+      const setActiveDbPromise = targetDatabase === activeDb ? 
+        Promise.resolve() : 
+        fetch('/set-active-db/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ db_name: targetDatabase })
+        });
+      
+      setActiveDbPromise
+        .then(() => {
+          return fetch('/add-column/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              table_name: currentContextTable,
+              column_name: columnName,
+              column_type: columnType
+            })
+          });
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'success') {
+            showMessage('column-message', data.message, 'success');
+            setTimeout(() => {
+              closeColumnModal();
+              loadTables();
+            }, 1500);
+          } else {
+            showMessage('column-message', data.message, 'error');
+          }
+        })
+        .catch(error => {
+          showMessage('column-message', 'Bir hata oluştu: ' + error, 'error');
+        });
+    }
+    
+    function addColumnToTableFromContext() {
+      hideContextMenu();
+      openColumnModal(currentContextTable);
+    }
+    
+         function loadDatabases() {
+      fetch('/list-databases/')
+        .then(response => response.json())
+        .then(data => {
+          console.log('Loaded databases:', data.databases);
+          const container = document.getElementById('databases-container');
+          container.innerHTML = '';
+          
+          if (data.databases && data.databases.length > 0) {
+            data.databases.forEach(db => {
+              const dbItem = document.createElement('div');
+              dbItem.className = 'db-item';
+              dbItem.innerHTML = `
+                <div class="db-header ${db === activeDb ? 'active' : ''}" onclick="toggleDatabase(this, '${db}')">
+                  <div class="db-info">
+                    <span><i class="fas fa-database"></i> ${db}</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="db-activate-btn ${db === activeDb ? 'active' : ''}" 
+                            onclick="activateDatabase('${db}', this)" 
+                            title="Bu veritabanını aktif yap">
+                      <i class="fas fa-circle"></i>
+                    </button>
+                    <button class="db-delete-btn" onclick="deleteDatabase('${db}')" title="Bu veritabanını sil">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                    <i class="fas fa-chevron-down"></i>
+                  </div>
+                </div>
+                <div class="db-tables">
+                  <div class="placeholder" style="padding: 10px; text-align: center;">Yükleniyor...</div>
+                </div>
+              `;
+              container.appendChild(dbItem);
+            });
+            
+            // Load tables for active database
+            loadTables();
+          } else {
+            container.innerHTML = '<div class="placeholder" style="padding: 10px; text-align: center;">Veritabanı bulunamadı.</div>';
+          }
+        })
+        .catch(error => {
+          console.error('Error loading databases:', error);
+          const container = document.getElementById('databases-container');
+          container.innerHTML = '<div class="placeholder" style="padding: 10px; text-align: center;">Veritabanları yüklenirken hata oluştu.</div>';
+        });
+    }
+    
+    function toggleDatabase(header, dbName) {
+      const tablesContainer = header.nextElementSibling;
+      const isExpanded = tablesContainer.classList.contains('expanded');
+      
+      if (!isExpanded) {
+        // Load tables for this database
+        loadTablesForDatabase(dbName, tablesContainer);
+      }
+      
+      tablesContainer.classList.toggle('expanded');
+      const icon = header.querySelector('.fa-chevron-down');
+      icon.style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(180deg)';
+    }
+    
+    function loadTablesForDatabase(dbName, container) {
+      console.log('Loading tables for database:', dbName);
+      
+      // Store the original active database
+      const originalActiveDb = activeDb;
+      
+      // Temporarily set this as the active database for the request
+      fetch('/set-active-db/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ db_name: dbName })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status !== 'ok') {
+          throw new Error(data.message || 'Failed to set active database');
+        }
+        // Now fetch tables for this database
+        return fetch('/list-tables/');
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log('Tables for', dbName, ':', data.tables);
+        if (data.tables && data.tables.length > 0) {
+          container.innerHTML = '';
+          data.tables.forEach(table => {
+            const tableItem = document.createElement('div');
+            tableItem.className = 'table-item';
+            tableItem.setAttribute('data-database', dbName); // Track which database this table belongs to
+            tableItem.innerHTML = `
+              <span onclick="toggleTable(this, '${table}', '${dbName}')">
+                <i class="fas fa-table"></i> ${table}
+              </span>
+              <i class="fas fa-chevron-right"></i>
+            `;
+            tableItem.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              showContextMenu(e, table, dbName);
+            });
+            container.appendChild(tableItem);
+            
+            // Add columns container
+            const columnsContainer = document.createElement('div');
+            columnsContainer.className = 'table-columns';
+            columnsContainer.innerHTML = '<div class="placeholder" style="padding: 5px 20px;">Yükleniyor...</div>';
+            tableItem.appendChild(columnsContainer);
+          });
+        } else {
+          container.innerHTML = '<div class="placeholder" style="padding: 10px; text-align: center;">Tablo bulunamadı.</div>';
+        }
+      })
+      .catch(error => {
+        console.error('Error loading tables:', error);
+        container.innerHTML = '<div class="placeholder" style="padding: 10px; text-align: center;">Hata oluştu: ' + error.message + '</div>';
+      })
+      .finally(() => {
+        // Restore the original active database
+        if (originalActiveDb !== activeDb) {
+          fetch('/set-active-db/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ db_name: originalActiveDb })
+          });
+        }
+      });
+    }
+    
+    function loadTables() {
+      console.log('Loading tables for active database:', activeDb);
+      fetch('/list-tables/')
+        .then(response => response.json())
+        .then(data => {
+          console.log('Tables for active database:', data.tables);
+          // Update tables in the active database section
+          const activeDbHeader = document.querySelector('.db-header.active');
+          if (activeDbHeader) {
+            const tablesContainer = activeDbHeader.nextElementSibling;
+            if (data.tables && data.tables.length > 0) {
+              tablesContainer.innerHTML = '';
+              data.tables.forEach(table => {
+                const tableItem = document.createElement('div');
+                tableItem.className = 'table-item';
+                tableItem.setAttribute('data-database', activeDb); // Track which database this table belongs to
+                tableItem.innerHTML = `
+                  <span onclick="toggleTable(this, '${table}', '${activeDb}')">
+                    <i class="fas fa-table"></i> ${table}
+                  </span>
+                  <i class="fas fa-chevron-right"></i>
+                `;
+                tableItem.addEventListener('contextmenu', (e) => {
+                  e.preventDefault();
+                  showContextMenu(e, table, activeDb);
+                });
+                tablesContainer.appendChild(tableItem);
+                
+                // Add columns container
+                const columnsContainer = document.createElement('div');
+                columnsContainer.className = 'table-columns';
+                columnsContainer.innerHTML = '<div class="placeholder" style="padding: 5px 20px;">Yükleniyor...</div>';
+                tableItem.appendChild(columnsContainer);
+              });
+            } else {
+              tablesContainer.innerHTML = '<div class="placeholder" style="padding: 10px; text-align: center;">Tablo bulunamadı.</div>';
+            }
+          }
+        })
+        .catch(error => {
+          console.error('Error loading tables:', error);
+          const activeDbHeader = document.querySelector('.db-header.active');
+          if (activeDbHeader) {
+            const tablesContainer = activeDbHeader.nextElementSibling;
+            tablesContainer.innerHTML = '<div class="placeholder" style="padding: 10px; text-align: center;">Hata oluştu: ' + error.message + '</div>';
+          }
+        });
+    }
+    
+    function toggleTable(tableSpan, tableName, databaseName) {
+      const tableItem = tableSpan.closest('.table-item');
+      const columnsContainer = tableItem.querySelector('.table-columns');
+      const isExpanded = columnsContainer.classList.contains('expanded');
+      
+      if (!isExpanded) {
+        loadTableColumns(tableName, columnsContainer, databaseName);
+      }
+      
+      columnsContainer.classList.toggle('expanded');
+      const icon = tableItem.querySelector('.fa-chevron-right');
+      icon.style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(90deg)';
+    }
+    
+    function loadTableColumns(tableName, container, databaseName) {
+      console.log('Loading columns for table:', tableName, 'in database:', databaseName);
+      
+      // Store the original active database
+      const originalActiveDb = activeDb;
+      
+      // Set the correct database for this table
+      const setActiveDbPromise = databaseName === activeDb ? 
+        Promise.resolve() : 
+        fetch('/set-active-db/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ db_name: databaseName })
+        }).then(response => response.json()).then(data => {
+          if (data.status !== 'ok') {
+            throw new Error(data.message || 'Failed to set active database');
+          }
+        });
+      
+      setActiveDbPromise
+        .then(() => {
+          return fetch(`/get-table-columns/?table_name=${encodeURIComponent(tableName)}`);
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.columns && data.columns.length > 0) {
+            container.innerHTML = '';
+            data.columns.forEach(column => {
+              const columnItem = document.createElement('div');
+              columnItem.className = 'column-item';
+              columnItem.innerHTML = `
+                <i class="fas fa-columns"></i> ${column.name} (${column.type})
+                ${column.nullable ? '<span style="color: var(--muted);">NULL</span>' : '<span style="color: var(--error);">NOT NULL</span>'}
+              `;
+              container.appendChild(columnItem);
+            });
+          } else {
+            container.innerHTML = '<div class="placeholder" style="padding: 5px 20px;">Sütun bulunamadı.</div>';
+          }
+        })
+        .catch(error => {
+          console.error('Error loading columns:', error);
+          container.innerHTML = '<div class="placeholder" style="padding: 5px 20px;">Hata oluştu: ' + error.message + '</div>';
+        })
+        .finally(() => {
+          // Restore the original active database
+          if (originalActiveDb !== activeDb) {
+            fetch('/set-active-db/', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ db_name: originalActiveDb })
+            });
+          }
+        });
+    }
+    
+         function showContextMenu(event, tableName, databaseName) {
+      currentContextTable = tableName;
+      currentContextDatabase = databaseName;
+      const menu = document.getElementById('context-menu');
+      menu.style.display = 'block';
+      menu.style.left = event.pageX + 'px';
+      menu.style.top = event.pageY + 'px';
+    }
+    
+    function hideContextMenu() {
+      document.getElementById('context-menu').style.display = 'none';
+    }
+    
+         function runQuery() {
+      const query = document.getElementById('sql-query').value.trim();
+      if (!query) {
+        alert('Lütfen sorgu giriniz.');
+        return;
+      }
+      
+      const runBtn = document.getElementById('run-btn');
+      const originalText = runBtn.innerHTML;
+      runBtn.innerHTML = '<span class="loading"></span> Çalıştırılıyor...';
+      runBtn.disabled = true;
+      
+      fetch('/execute-query/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ query: query })
+      })
+      .then(response => response.json())
+      .then(data => {
+        const panel = document.getElementById('results-content');
+        if (data.error) {
+          panel.innerHTML = `<div class="message error">Hata: ${data.error}</div>`;
+        } else if (!data.results || data.results.length === 0) {
+          panel.innerHTML = '<div class="message success">Sorgu başarıyla çalıştırıldı. Sonuç bulunamadı.</div>';
+        } else {
+          let html = '<table><tr>';
+          Object.keys(data.results[0]).forEach(key => {
+            html += `<th>${key}</th>`;
+          });
+          html += '</tr>';
+          data.results.forEach(row => {
+            html += '<tr>';
+            Object.values(row).forEach(value => {
+              html += `<td>${value !== null ? value : '<span style="color: var(--muted);">NULL</span>'}</td>`;
+            });
+            html += '</tr>';
+          });
+          html += '</table>';
+          panel.innerHTML = html;
+        }
+      })
+      .catch(error => {
+        document.getElementById('results-content').innerHTML = `<div class="message error">Bağlantı hatası: ${error}</div>`;
+      })
+      .finally(() => {
+        runBtn.innerHTML = originalText;
+        runBtn.disabled = false;
+      });
+    }
+    
+         function showMessage(elementId, message, type) {
+      const element = document.getElementById(elementId);
+      element.innerHTML = `<div class="message ${type}">${message}</div>`;
+    }
+    
+    function showTableData() {
+      hideContextMenu();
+      const query = `SELECT * FROM "${currentContextTable}" LIMIT 100;`;
+      document.getElementById('sql-query').value = query;
+      
+      // Set the correct database before running the query
+      if (currentContextDatabase && currentContextDatabase !== activeDb) {
+        fetch('/set-active-db/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ db_name: currentContextDatabase })
+        })
+        .then(() => {
+          runQuery();
+        });
+      } else {
+        runQuery();
+      }
+    }
+    
+    function dropTable() {
+      hideContextMenu();
+      if (confirm(`"${currentContextTable}" tablosunu silmek istediğinizden emin misiniz?`)) {
+        const query = `DROP TABLE "${currentContextTable}";`;
+        document.getElementById('sql-query').value = query;
+        
+        // Set the correct database before running the query
+        if (currentContextDatabase && currentContextDatabase !== activeDb) {
+          fetch('/set-active-db/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ db_name: currentContextDatabase })
+          })
+          .then(() => {
+            runQuery();
+          });
+        } else {
+          runQuery();
+        }
+      }
+    }
+
+    function deleteDatabase(dbName) {
+      if (confirm(`"${dbName}" veritabanını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.`)) {
+        fetch('/delete-db/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ db_name: dbName })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.status === 'success') {
+            // If the deleted database was the active one, switch to lotusdb
+            if (dbName === activeDb) {
+              activeDb = 'lotusdb';
+              document.getElementById('active-db-name').textContent = 'lotusdb';
+              
+              // Update the active database in the backend
+              fetch('/set-active-db/', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ db_name: 'lotusdb' })
+              });
+            }
+            
+            // Reload the database list immediately
+            loadDatabases();
+          } else {
+            console.error('Error deleting database:', data.message);
+            alert('Veritabanı silinemedi: ' + data.message);
+          }
+        })
+        .catch(error => {
+          console.error('Error deleting database:', error);
+          alert('Veritabanı silinirken hata oluştu: ' + error);
+        });
+      }
+    }
+    
+         document.getElementById('run-btn').onclick = runQuery;
+    document.getElementById('sql-query').addEventListener('input', function() {
+    });
+    document.getElementById('sql-query').addEventListener('scroll', function() {
+    });
+    document.addEventListener('click', hideContextMenu);
+    document.addEventListener('DOMContentLoaded', () => {
+      loadDatabases();
+    });
+  </script>
+</body>
+</html>
